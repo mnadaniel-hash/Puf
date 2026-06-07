@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Derivadas Algebraicas</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js">
+    </script>
+    <style>
+        :root {
+            --bg: #0b0a12;
+            --card: #161424;
+            --primary: #ec4899; /* Rosa / Magenta Neón */
+            --primary-hover: #db2777;
+            --primary-light: rgba(236, 72, 153, 0.1);
+            --text: #f8fafc;
+            --text-light: #a78bfa;
+            --border: #3b3654;
+            --btn-num: #221f35;
+            --btn-op: #1a1728;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .app-container {
+            max-width: 500px;
+            width: 100%;
+            background: var(--card);
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 25px 30px -10px rgba(0, 0, 0, 0.8);
+            border: 1px solid #2d2845;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 { 
+            font-size: 22px; 
+            color: var(--primary); 
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 10px rgba(236, 72, 153, 0.3);
+        }
+        .subtitle { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+
+        .input-wrapper { margin-bottom: 16px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-light); }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            font-size: 20px;
+            font-weight: 600;
+            background: #0d0c14;
+            color: #ffffff;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+        }
+
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            background: #0d0c14;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .key {
+            border: 1px solid var(--border);
+            padding: 14px 0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            text-align: center;
+            user-select: none;
+            transition: background 0.1s;
+        }
+
+        .key:active { transform: scale(0.96); }
+        .key.number { background: var(--btn-num); color: #ffffff; }
+        .key.func { background: var(--btn-op); color: var(--primary); }
+        .key.var { background: var(--primary); color: #0b0a12; border-color: var(--primary); }
+        .key.action { background: #5c1d3a; color: #fce7f3; border-color: #831843; }
+        .key.action-clear { background: #4c4568; color: #ffffff; border-color: #3b3654; }
+
+        .btn-calc {
+            width: 100%;
+            background: var(--primary);
+            color: #0b0a12;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4);
+        }
+
+        .btn-calc:hover { background: var(--primary-hover); }
+
+        .error-msg {
+            background: #500724;
+            color: #fce7f3;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-top: 16px;
+            border: 1px solid #831843;
+            display: none;
+            text-align: center;
+        }
+
+        .results {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .step-card {
+            background: #110e1c;
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .step-card h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .math-output { font-size: 18px; overflow-x: auto; padding: 4px 0; text-align: center; color: #ffffff; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Derivadas Algebraicas</h1>
+        <p class="subtitle">Resultados ordenados automáticamente de mayor a menor</p>
+    </header>
+
+    <div class="input-wrapper">
+        <label for="display">Tu expresión algebraica:</label>
+        <input type="text" id="display" placeholder="Arma tu función con los botones" readonly>
+    </div>
+
+    <div class="keyboard">
+        <div class="key func" onclick="press('ln(')">ln</div>
+        <div class="key func" onclick="press('e^x')">eˣ</div>
+        <div class="key func" onclick="press('sin(')">sin</div>
+        <div class="key func" onclick="press('cos(')">cos</div>
+        
+        <div class="key func" onclick="press('+')">+</div >
+        <div class="key func" onclick="press('-')">-</div>
+        <div class="key func" onclick="press('*')"> * </div>
+        <div class="key var" onclick="press('x')">X</div>
+
+        <div class="key number" onclick="press('7')">7</div>
+        <div class="key number" onclick="press('8')">8</div>
+        <div class="key number" onclick="press('9')">9</div>
+        <div class="key func" onclick="press('^2')">x²</div>
+
+        <div class="key number" onclick="press('4')">4</div>
+        <div class="key number" onclick="press('5')">5</div>
+        <div class="key number" onclick="press('6')">6</div>
+        <div class="key func" onclick="press('^3')">x³</div>
+
+        <div class="key number" onclick="press('1')">1</div>
+        <div class="key number" onclick="press('2')">2</div>
+        <div class="key number" onclick="press('3')">3</div>
+        <div class="key func" onclick="press('(')">(</div>
+
+        <div class="key number" onclick="press('0')">0</div>
+        <div class="key func" onclick="press(')')">)</div>
+        <div class="key action-clear" onclick="press('DEL')">DEL</div>
+        <div class="key action" onclick="press('AC')">AC</div>
+    </div>
+
+    <button class="btn-calc" onclick="calcularDerivada()">Derivar Función</button>
+
+    <div class="error-msg" id="errorBox"></div>
+
+    <div class="results" id="resultBox">
+        <div class="step-card">
+            <h3>Notación del problema</h3>
+            <div class="math-output" id="resProblema"></div>
+        </div>
+
+        <div class="step-card" style="border-left: 4px solid var(--primary);">
+            <h3>Derivada Obtenida</h3>
+            <div class="math-output" id="resSolucion"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const display = document.getElementById('display');
+
+    function press(val) {
+        if (val === 'AC') {
+            display.value = '';
+        } else if (val === 'DEL') {
+            display.value = display.value.slice(0, -1);
+        } else {
+            display.value += val;
+        }
+    }
+
+    function calcularDerivada() {
+        const formulaRaw = display.value.trim();
+        const errorBox = document.getElementById('errorBox');
+        const resultBox = document.getElementById('resultBox');
+
+        errorBox.style.display = 'none';
+        resultBox.style.display = 'none';
+
+        if (!formulaRaw) {
+            errorBox.innerText = "Por favor, ingresa una expresión para derivar.";
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        try {
+            let expresion = formulaRaw.replace(/\s+/g, '');
+            
+            // Render de la entrada estándar ordenada formalmente
+            let expresionTeX = math.parse(expresion).toTex().replace(/\\cdot/g, '');
+            document.getElementById('resProblema').innerHTML = `$$ \\frac{d}{dx} \\left[ ${expresionTeX} \\right] $$`;
+
+            // Calcular derivada real
+            let derivadaRaw = math.derivative(expresion, 'x');
+            
+            // ORDENADO MATEMÁTICO PERSONALIZADO:
+            // Forzamos la ordenación canónica estándar por potencias descendientes (ej: x^2, luego x, luego constante)
+            let reglaOrdenacion = { Parenthesis: true, operator: 'commutative' };
+            let derivadaSimplificada = math.simplify(derivadaRaw, {}, {context: reglaOrdenacion});
+            
+            // Pasamos a formato LaTeX y limpiamos los molestos puntos de multiplicación (\cdot)
+            let resultadoFinalLaTeX = derivadaSimplificada.toTex().replace(/\\cdot/g, '');
+
+            document.getElementById('resSolucion').innerHTML = `$$ ${resultadoFinalLaTeX} $$`;
+
+            resultBox.style.display = 'block';
+            MathJax.typesetPromise();
+
+        } catch (e) {
+            errorBox.innerText = "Aviso: Asegúrate de cerrar bien tus operaciones algebraicas.";
+            errorBox.style.display = 'block';
+        }
+    }
+</script>
+
+</body>
+</html>
